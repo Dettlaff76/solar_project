@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solar Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #ffffff;
+    --surface:   #0d1220;
+    --surface2:  #111827;
+    --border:    #1e2d45;
+    --accent:    #ff9900;
+    --accent2:   #ff9900;
+    --blue:      #4fc3f7;
+    --green:     #3ddc84;
+    --red:       #ff5252;
+    --text:      #c8d6e5;
+    --muted:     #5a7391;
+    --mono:      'Share Tech Mono', monospace;
+    --sans:      'Rajdhani', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px 60px;
+    background-image:
+      radial-gradient(ellipse 100% 50% at 50% 0%, rgba(245,166,35,0.06) 0%, transparent 65%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(79,195,247,0.04) 0%, transparent 60%);
+  }
+
+  /* ── header ── */
+  header {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+  .logo {
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 5px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  h1 {
+    font-family: var(--sans);
+    font-size: 36px;
+    font-weight: 700;
+    color: rgb(3, 3, 3);
+    letter-spacing: 2px;
+    line-height: 1;
+  }
+  h1 span { color: var(--accent); }
+  .tagline {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 8px;
+    letter-spacing: 2px;
+  }
+
+  /* ── stepper ── */
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-bottom: 36px;
+    width: 100%;
+    max-width: 780px;
+  }
+  .step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+    position: relative;
+    cursor: default;
+  }
+  .step.done, .step.active { cursor: pointer; }
+  .step.done .step-bubble:hover, .step.active .step-bubble:hover {
+    filter: brightness(1.2);
+    transform: scale(1.08);
+    transition: transform 0.15s, filter 0.15s;
+  }
+  .step-connector {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+    margin-bottom: 22px;
+    transition: background 0.4s;
+  }
+  .step-connector.done { background: var(--accent); }
+
+  .step-bubble {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--muted);
+    background: var(--surface);
+    transition: all 0.3s;
+    position: relative;
+    z-index: 1;
+  }
+  .step.active   .step-bubble { border-color: var(--accent); color: var(--accent); background: rgba(245,166,35,0.1); box-shadow: 0 0 16px rgba(245,166,35,0.25); }
+  .step.done     .step-bubble { border-color: var(--accent); background: var(--accent); color: #080b12; font-weight: bold; }
+  .step-label {
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: 7px;
+    text-align: center;
+  }
+  .step.active .step-label { color: var(--accent); }
+  .step.done   .step-label { color: var(--text); }
+
+  /* ── card ── */
+  .card {
+    width: 100%;
+    max-width: 780px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 36px 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── tab header ── */
+  .tab-header {
+    margin-bottom: 32px;
+  }
+  .tab-number {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .tab-title {
+    font-family: var(--sans);
+    font-size: 24px;
+    font-weight: 700;
+    color: white;
+    letter-spacing: 1px;
+  }
+  .tab-subtitle {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* ── form fields ── */
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px 28px;
+  }
+  .field-grid.single { grid-template-columns: 1fr; max-width: 340px; }
+
+  .field { display: flex; flex-direction: column; gap: 7px; }
+  .field label {
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .field-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .field-wrap .unit {
+    position: absolute;
+    right: 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  input[type="number"], select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: white;
+    font-family: var(--mono);
+    font-size: 15px;
+    padding: 12px 44px 12px 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  select { padding-right: 14px; cursor: pointer; }
+  input[type="number"]:focus,
+  select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(245,166,35,0.1);
+  }
+  input.error { border-color: var(--red) !important; }
+  .field-error {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--red);
+    min-height: 14px;
+  }
+
+  /* quality select styling */
+  .quality-options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .quality-btn {
+    padding: 14px 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+  .quality-btn:hover { border-color: var(--accent); color: var(--text); }
+  .quality-btn.selected {
+    border-color: var(--accent);
+    background: rgba(245,166,35,0.1);
+    color: var(--accent);
+  }
+  .quality-desc {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 10px;
+    min-height: 14px;
+  }
+
+  /* ── nav buttons ── */
+  .nav-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 36px;
+    padding-top: 28px;
+    border-top: 1px solid var(--border);
+  }
+  .btn {
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 13px 32px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .btn-next {
+    background: var(--accent);
+    color: #080b12;
+  }
+  .btn-next:hover { background: var(--accent2); transform: translateX(2px); }
+  .btn-back {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .btn-back:hover { border-color: var(--text); color: var(--text); transform: translateX(-2px); }
+  .btn-calculate {
+    background: var(--green);
+    color: #080b12;
+  }
+  .btn-calculate:hover { filter: brightness(1.1); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+
+  /* ── results tab ── */
+  .results-section { margin-bottom: 32px; }
+  .section-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* status banner */
+  .status-banner {
+    padding: 16px 20px;
+    border-left: 3px solid;
+    margin-bottom: 28px;
+    font-family: var(--sans);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+  .status-banner.ok  { border-color: var(--green); background: rgba(61,220,132,0.07); color: var(--green); }
+  .status-banner.err { border-color: var(--red);   background: rgba(255,82,82,0.07);  color: var(--red);   }
+
+  /* production row */
+  .production-row {
+    display: grid;
+    grid-template-columns: 1fr 1px 1fr 1px 1fr;
+    gap: 0;
+    border: 1px solid var(--border);
+    margin-bottom: 28px;
+  }
+  .prod-divider { background: var(--border); }
+  .prod-cell {
+    padding: 20px 24px;
+    text-align: center;
+  }
+  .prod-cell-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .prod-cell-value {
+    font-family: var(--mono);
+    font-size: 24px;
+    color: white;
+  }
+  .prod-cell-value span { font-size: 13px; color: var(--muted); margin-left: 4px; }
+  .prod-cell.highlight .prod-cell-value { color: var(--accent); }
+
+  /* annual chart */
+  #chartCanvas {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--border);
+    margin-bottom: 28px;
+  }
+
+  /* products row */
+  .products-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+  .product-chip {
+    flex: 1;
+    min-width: 140px;
+    border: 1px solid var(--border);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .product-chip-icon { font-size: 20px; margin-bottom: 4px; }
+  .product-chip-name {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .product-chip-value {
+    font-family: var(--sans);
+    font-size: 20px;
+    font-weight: 700;
+    color: white;
+  }
+
+  /* financials table */
+  .financials {
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .fin-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid var(--border);
+  }
+  .fin-row:last-child { border-bottom: none; }
+  .fin-cell {
+    padding: 16px 20px;
+    font-family: var(--mono);
+    font-size: 14px;
+  }
+  .fin-cell:first-child {
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border-right: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+  }
+  .fin-cell:last-child { color: var(--text); }
+  .fin-cell.empty { color: var(--border); font-style: italic; }
+
+  /* loading overlay */
+  #loading {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(8,11,18,0.85);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 16px;
+  }
+  #loading.show { display: flex; }
+  .spinner {
+    width: 48px;
+    height: 48px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 3px;
+  }
+
+  /* misc */
+  .error-msg {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--red);
+    margin-top: 20px;
+    padding: 14px;
+    border: 1px solid rgba(255,82,82,0.3);
+    background: rgba(255,82,82,0.05);
+    display: none;
+  }
+  .error-msg.show { display: block; }
+
+  @media (max-width: 600px) {
+    .card { padding: 24px 20px; }
+    .field-grid { grid-template-columns: 1fr; }
+    .production-row { grid-template-columns: 1fr; }
+    .prod-divider { height: 1px; width: 100%; }
+    h1 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text">CALCULATING . . .</div>
+</div>
+
+<header>
+  <div class="logo">Iraq Solar Solutions</div>
+  <h1>SOLAR <span>OPTIMIZER</span></h1>
+  <div class="tagline">// roof-to-results in 4 steps</div>
+</header>
+
+<!-- stepper -->
+<div class="stepper" id="stepper">
+  <div class="step active" data-step="1">
+    <div class="step-bubble">01</div>
+    <div class="step-label">Location</div>
+  </div>
+  <div class="step-connector" id="conn-1"></div>
+  <div class="step" data-step="2">
+    <div class="step-bubble">02</div>
+    <div class="step-label">Load</div>
+  </div>
+  <div class="step-connector" id="conn-2"></div>
+  <div class="step" data-step="3">
+    <div class="step-bubble">03</div>
+    <div class="step-label">Config</div>
+  </div>
+  <div class="step-connector" id="conn-3"></div>
+  <div class="step" data-step="4">
+    <div class="step-bubble">04</div>
+    <div class="step-label">Results</div>
+  </div>
+</div>
+
+<!-- card -->
+<div class="card">
+
+  <!-- ── TAB 1: Location & Roof ── -->
+  <div class="tab-panel active" id="tab-1">
+    <div class="tab-header">
+      <div class="tab-number">// STEP 01 OF 04</div>
+      <div class="tab-title">Location &amp; Roof Size</div>
+      <div class="tab-subtitle">SELECT YOUR GOVERNORATE AND ENTER ROOF DIMENSIONS</div>
+    </div>
+
+    <div class="field-grid">
+      <div class="field" style="grid-column: 1 / -1;">
+        <label>Governorate</label>
+        <select id="city">
+          <option value="">— Select city —</option>
+          <option>Baghdad</option><option>Basra</option><option>Nineveh (Mosul)</option>
+          <option>Erbil</option><option>Sulaymaniyah</option><option>Kirkuk</option>
+          <option>Dohuk</option><option>Al-Anbar (Ramadi)</option><option>Babylon (Hillah)</option>
+          <option>Karbala</option><option>Najaf</option><option>Diyala (Baqubah)</option>
+          <option>Dhi Qar (Nasiriyah)</option><option>Maysan (Amarah)</option>
+          <option>Al-Muthanna (Samawah)</option><option>Al-Qadisiyyah (Diwaniyah)</option>
+          <option>Saladin (Tikrit)</option><option>Wasit (Kut)</option><option>Halabja</option>
+        </select>
+        <div class="field-error" id="err-city"></div>
+      </div>
+
+      <div class="field">
+        <label>Roof Width</label>
+        <div class="field-wrap">
+          <input type="number" id="roof_w" placeholder="e.g. 10" step="1" min="1">
+          <span class="unit">m</span>
+        </div>
+        <div class="field-error" id="err-roof_w"></div>
+      </div>
+
+      <div class="field">
+        <label>Roof Length</label>
+        <div class="field-wrap">
+          <input type="number" id="roof_l" placeholder="e.g. 20" step="1" min="1">
+          <span class="unit">m</span>
+        </div>
+        <div class="field-error" id="err-roof_l"></div>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <span></span>
+      <button class="btn btn-next" onclick="goNext(1)">
+        Next <span>→</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ── TAB 2: Load ── -->
+  <div class="tab-panel" id="tab-2">
+    <div class="tab-header">
+      <div class="tab-number">// STEP 02 OF 04</div>
+      <div class="tab-title">Load &amp; Outage</div>
+      <div class="tab-subtitle">ENTER YOUR DAILY POWER CONSUMPTION AND GRID OUTAGE HOURS</div>
+    </div>
+
+    <div class="field-grid">
+      <div class="field">
+        <label>Day Load</label>
+        <div class="field-wrap">
+          <input type="number" id="day_load" placeholder="e.g. 30" step="1" min="1">
+          <span class="unit">A</span>
+        </div>
+        <div class="field-error" id="err-day_load"></div>
+      </div>
+
+      <div class="field">
+        <label>Night Load</label>
+        <div class="field-wrap">
+          <input type="number" id="night_load" placeholder="e.g. 10" step="1" min="1">
+          <span class="unit">A</span>
+        </div>
+        <div class="field-error" id="err-night_load"></div>
+      </div>
+
+      <div class="field" style="grid-column: 1 / -1; max-width: 340px;">
+        <label>Grid Outage Duration</label>
+        <div class="field-wrap">
+          <input type="number" id="outage_hrs" placeholder="e.g. 8" step="0.5" min="0.5">
+          <span class="unit">hrs</span>
+        </div>
+        <div class="field-error" id="err-outage_hrs"></div>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn btn-back" onclick="goBack(2)">
+        <span>←</span> Back
+      </button>
+      <button class="btn btn-next" onclick="goNext(2)">
+        Next <span>→</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ── TAB 3: Config ── -->
+  <div class="tab-panel" id="tab-3">
+    <div class="tab-header">
+      <div class="tab-number">// STEP 03 OF 04</div>
+      <div class="tab-title">System Configuration</div>
+      <div class="tab-subtitle">SET YOUR BUDGET PARAMETERS AND EQUIPMENT PREFERENCE</div>
+    </div>
+
+    <div class="field-grid">
+      <div class="field" style="grid-column: 1 / -1; max-width: 340px;">
+        <label>Generator Cost</label>
+        <div class="field-wrap">
+          <input type="number" id="gen_cost" placeholder="e.g. 20000" step="1000" min="1000">
+          <span class="unit">IQD/A</span>
+        </div>
+        <div class="field-error" id="err-gen_cost"></div>
+      </div>
+
+      <div class="field" style="grid-column: 1 / -1;">
+        <label>Product Quality</label>
+        <div class="quality-options">
+          <div class="quality-btn" onclick="selectQuality('economy', this)">Economy</div>
+          <div class="quality-btn" onclick="selectQuality('standard', this)">Standard</div>
+          <div class="quality-btn" onclick="selectQuality('premium', this)">Premium</div>
+        </div>
+        <div class="quality-desc" id="quality-desc">Select a quality tier to continue.</div>
+        <div class="field-error" id="err-quality"></div>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn btn-back" onclick="goBack(3)">
+        <span>←</span> Back
+      </button>
+      <button class="btn btn-calculate" onclick="calculate()">
+        Calculate ⚡
+      </button>
+    </div>
+  </div>
+
+  <!-- ── TAB 4: Results ── -->
+  <div class="tab-panel" id="tab-4">
+    <div class="tab-header">
+      <div class="tab-number">// STEP 04 OF 04</div>
+      <div class="tab-title">Results</div>
+      <div class="tab-subtitle" id="results-subtitle">—</div>
+    </div>
+
+    <div id="results-body">
+      <!-- filled by JS -->
+    </div>
+
+    <div class="nav-row">
+      <button class="btn btn-back" onclick="goBack(4)">
+        <span>←</span> Edit Inputs
+      </button>
+      <span></span>
+    </div>
+  </div>
+
+  <div class="error-msg" id="api-error"></div>
+</div>
+
+<script>
+// ── state ─────────────────────────────────────────────────────────────────
+let currentTab      = 1;
+let maxReachedTab   = 1;   // highest tab the user has legitimately reached
+let selectedQuality = null;
+const qualityDesc = {
+  economy:  "Budget-friendly components. Suitable for low-demand setups.",
+  standard: "Balanced performance and price. Most common choice.",
+  premium:  "High-efficiency panels and tier-1 inverters. Best long-term ROI.",
+};
+
+// ── stepper update ────────────────────────────────────────────────────────
+function updateStepper(active) {
+  document.querySelectorAll(".step").forEach(s => {
+    const n = parseInt(s.dataset.step);
+    s.classList.remove("active","done");
+    if (n === active) s.classList.add("active");
+    else if (n < active) s.classList.add("done");
+  });
+  [1,2,3].forEach(i => {
+    const c = document.getElementById(`conn-${i}`);
+    c.classList.toggle("done", i < active);
+  });
+}
+
+// ── stepper click binding ─────────────────────────────────────────────────
+document.querySelectorAll(".step").forEach(step => {
+  step.addEventListener("click", () => {
+    const n = parseInt(step.dataset.step);
+    // only allow navigating to tabs already reached
+    if (n <= maxReachedTab) showTab(n);
+  });
+});
+
+// ── tab navigation ────────────────────────────────────────────────────────
+function showTab(n) {
+  document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+  document.getElementById(`tab-${n}`).classList.add("active");
+  currentTab = n;
+  if (n > maxReachedTab) maxReachedTab = n;
+  updateStepper(n);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function goBack(from) { showTab(from - 1); }
+
+function goNext(from) {
+  if (!validateTab(from)) return;
+  showTab(from + 1);
+}
+
+// ── validation ────────────────────────────────────────────────────────────
+function setError(id, msg) {
+  const el = document.getElementById(`err-${id}`);
+  const input = document.getElementById(id);
+  if (el) el.textContent = msg;
+  if (input) {
+    if (msg) input.classList.add("error");
+    else input.classList.remove("error");
+  }
+}
+function clearErrors(...ids) { ids.forEach(id => setError(id, "")); }
+
+function validateTab(n) {
+  if (n === 1) {
+    clearErrors("city","roof_w","roof_l");
+    let ok = true;
+    if (!document.getElementById("city").value) { setError("city","Please select a governorate."); ok=false; }
+    const w = parseFloat(document.getElementById("roof_w").value);
+    const l = parseFloat(document.getElementById("roof_l").value);
+    if (!w || w <= 0) { setError("roof_w","Enter a valid width."); ok=false; }
+    if (!l || l <= 0) { setError("roof_l","Enter a valid length."); ok=false; }
+    return ok;
+  }
+  if (n === 2) {
+    clearErrors("day_load","night_load","outage_hrs");
+    let ok = true;
+    const d = parseFloat(document.getElementById("day_load").value);
+    const nt = parseFloat(document.getElementById("night_load").value);
+    const o = parseFloat(document.getElementById("outage_hrs").value);
+    if (!d || d <= 0)  { setError("day_load","Enter a valid day load."); ok=false; }
+    if (!nt || nt <= 0){ setError("night_load","Enter a valid night load."); ok=false; }
+    if (!o || o <= 0)  { setError("outage_hrs","Enter valid outage hours."); ok=false; }
+    return ok;
+  }
+  if (n === 3) {
+    clearErrors("gen_cost","quality");
+    let ok = true;
+    const g = parseFloat(document.getElementById("gen_cost").value);
+    if (!g || g <= 0) { setError("gen_cost","Enter a valid generator cost."); ok=false; }
+    if (!selectedQuality) { setError("quality","Please select a quality tier."); ok=false; }
+    return ok;
+  }
+  return true;
+}
+
+// ── quality selector ──────────────────────────────────────────────────────
+function selectQuality(tier, el) {
+  selectedQuality = tier;
+  document.querySelectorAll(".quality-btn").forEach(b => b.classList.remove("selected"));
+  el.classList.add("selected");
+  document.getElementById("quality-desc").textContent = qualityDesc[tier];
+  setError("quality","");
+}
+
+// ── API call ──────────────────────────────────────────────────────────────
+async function calculate() {
+  if (!validateTab(3)) return;
+
+  const payload = {
+    city:       document.getElementById("city").value,
+    roof_w:     parseFloat(document.getElementById("roof_w").value),
+    roof_l:     parseFloat(document.getElementById("roof_l").value),
+    day_load:   parseFloat(document.getElementById("day_load").value),
+    night_load: parseFloat(document.getElementById("night_load").value),
+    outage_hrs: parseFloat(document.getElementById("outage_hrs").value),
+    gen_cost:   parseFloat(document.getElementById("gen_cost").value),
+  };
+
+  document.getElementById("api-error").classList.remove("show");
+  document.getElementById("loading").classList.add("show");
+
+  try {
+    const res  = await fetch("http://127.0.0.1:8000/calculate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    document.getElementById("loading").classList.remove("show");
+
+    if (data.error) {
+      const e = document.getElementById("api-error");
+      e.textContent = "⚠ " + data.error;
+      e.classList.add("show");
+      return;
+    }
+
+    renderResults(data, payload);
+    showTab(4);  // showTab already updates maxReachedTab
+
+  } catch(err) {
+    document.getElementById("loading").classList.remove("show");
+    const e = document.getElementById("api-error");
+    e.textContent = "⚠ Could not reach the API. Make sure uvicorn is running.";
+    e.classList.add("show");
+  }
+}
+
+// ── render results ────────────────────────────────────────────────────────
+function renderResults(r, payload) {
+  const annualAvg    = r.annual_avg;
+  const monthly      = r.monthly_profiles;
+  const activePanels = r.panels_needed ?? r.panels_fit;
+
+  // subtitle
+  document.getElementById("results-subtitle").textContent =
+    `${payload.city.toUpperCase()}  //  ${activePanels * 720 / 1000} kWp SYSTEM`;
+
+  // peak / min / max across monthly profiles
+  const allPeaks  = monthly.map(m => Math.max(...m));
+  const maxPeak   = Math.max(...allPeaks).toFixed(2);
+  const minPeak   = Math.min(...allPeaks).toFixed(2);
+  const avgPeak   = (annualAvg.reduce((a,b) => a+b,0) / annualAvg.filter(v=>v>0).length || 0).toFixed(2);
+  const peakCurrent = Math.max(...annualAvg).toFixed(2);
+
+  const isOk = r.status === "ok";
+
+  let html = `
+    <div class="status-banner ${isOk ? "ok" : "err"}">
+      ${isOk
+        ? `✔  ROOF IS SUFFICIENT — ${r.panels_needed} of ${r.panels_fit} panels required`
+        : `✘  ROOF INSUFFICIENT — maximum achievable: ${r.max_achievable_a} A (need ${payload.day_load} A)`}
+    </div>
+
+    <div class="results-section">
+      <div class="section-label">Production Overview</div>
+      <div class="production-row">
+        <div class="prod-cell highlight">
+          <div class="prod-cell-label">Avg Production</div>
+          <div class="prod-cell-value">${peakCurrent}<span>A peak</span></div>
+        </div>
+        <div class="prod-divider"></div>
+        <div class="prod-cell">
+          <div class="prod-cell-label">Best Month Peak</div>
+          <div class="prod-cell-value">${maxPeak}<span>A</span></div>
+        </div>
+        <div class="prod-divider"></div>
+        <div class="prod-cell">
+          <div class="prod-cell-label">Worst Month Peak</div>
+          <div class="prod-cell-value">${minPeak}<span>A</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="results-section">
+      <div class="section-label">Annual Output Profile</div>
+      <canvas id="chartCanvas" height="280"></canvas>
+    </div>
+
+    <div class="results-section">
+      <div class="section-label">System Components</div>
+      <div class="products-row">
+        <div class="product-chip">
+          <div class="product-chip-icon">☀️</div>
+          <div class="product-chip-name">Solar Panels</div>
+          <div class="product-chip-value">${activePanels} × 720W</div>
+        </div>
+        <div class="product-chip">
+          <div class="product-chip-icon">⚡</div>
+          <div class="product-chip-name">Inverter</div>
+          <div class="product-chip-value">${r.inverter_kw} kW</div>
+        </div>
+        <div class="product-chip">
+          <div class="product-chip-icon">🔋</div>
+          <div class="product-chip-name">Battery Bank</div>
+          <div class="product-chip-value">${r.battery_kwh} kWh</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="results-section">
+      <div class="section-label">Financial Summary</div>
+      <div class="financials">
+        <div class="fin-row">
+          <div class="fin-cell">Generator Cost / Month</div>
+          <div class="fin-cell">${r.gen_monthly_iqd.toLocaleString()} IQD</div>
+        </div>
+        <div class="fin-row">
+          <div class="fin-cell">Generator Cost / Year</div>
+          <div class="fin-cell">${r.gen_yearly_iqd.toLocaleString()} IQD</div>
+        </div>
+        <div class="fin-row">
+          <div class="fin-cell">Generator Cost / 8 Years</div>
+          <div class="fin-cell">${r.gen_8yr_iqd.toLocaleString()} IQD</div>
+        </div>
+        <div class="fin-row">
+          <div class="fin-cell">System Cost</div>
+          <div class="fin-cell empty">— coming soon</div>
+        </div>
+        <div class="fin-row">
+          <div class="fin-cell">Savings / Month</div>
+          <div class="fin-cell empty">— coming soon</div>
+        </div>
+        <div class="fin-row">
+          <div class="fin-cell">Break-even Time</div>
+          <div class="fin-cell empty">— coming soon</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("results-body").innerHTML = html;
+
+  // draw chart after DOM update
+  requestAnimationFrame(() => drawChart(annualAvg, monthly, payload.day_load));
+}
+
+// ── chart ─────────────────────────────────────────────────────────────────
+function drawChart(annualAvg, monthlyProfiles, dayLoad) {
+  const canvas = document.getElementById("chartCanvas");
+  if (!canvas) return;
+  const W = canvas.parentElement.clientWidth - 2;
+  const H = 280;
+  canvas.width  = W;
+  canvas.height = H;
+
+  const ctx   = canvas.getContext("2d");
+  const PAD   = { top: 20, right: 20, bottom: 48, left: 48 };
+  const plotW = W - PAD.left - PAD.right;
+  const plotH = H - PAD.top  - PAD.bottom;
+
+  ctx.fillStyle = "#0d1220";
+  ctx.fillRect(0, 0, W, H);
+
+  const globalMax = Math.max(...monthlyProfiles.flat(), dayLoad);
+  const yMax      = globalMax * 1.2;
+
+  function px(h)   { return PAD.left + (h / 23) * plotW; }
+  function py(val) { return PAD.top  + plotH - (val / yMax) * plotH; }
+
+  // night shading
+  ctx.fillStyle = "rgba(8,11,18,0.6)";
+  ctx.fillRect(PAD.left, PAD.top, px(5.5) - PAD.left, plotH);
+  ctx.fillRect(px(19.5), PAD.top, PAD.left + plotW - px(19.5), plotH);
+
+  // grid lines
+  ctx.strokeStyle = "#1e2d45";
+  ctx.lineWidth   = 0.5;
+  for (let v = 0; v <= yMax; v += Math.ceil(yMax / 5)) {
+    const y = py(v);
+    ctx.beginPath(); ctx.moveTo(PAD.left, y); ctx.lineTo(PAD.left + plotW, y); ctx.stroke();
+  }
+
+  // monthly faint lines
+  monthlyProfiles.forEach(profile => {
+    ctx.beginPath();
+    ctx.strokeStyle = "#f5a623";
+    ctx.globalAlpha = 0.15;
+    ctx.lineWidth   = 0.7;
+    profile.forEach((v, h) => h === 0 ? ctx.moveTo(px(h), py(v)) : ctx.lineTo(px(h), py(v)));
+    ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+
+  // fill under avg
+  ctx.beginPath();
+  annualAvg.forEach((v, h) => h === 0 ? ctx.moveTo(px(h), py(v)) : ctx.lineTo(px(h), py(v)));
+  ctx.lineTo(px(23), py(0)); ctx.lineTo(px(0), py(0)); ctx.closePath();
+  ctx.fillStyle = "rgba(79,195,247,0.12)";
+  ctx.fill();
+
+  // avg line
+  ctx.beginPath();
+  ctx.strokeStyle = "#4fc3f7";
+  ctx.lineWidth   = 2.2;
+  ctx.globalAlpha = 1;
+  annualAvg.forEach((v, h) => h === 0 ? ctx.moveTo(px(h), py(v)) : ctx.lineTo(px(h), py(v)));
+  ctx.stroke();
+
+  // peak marker
+  const peakVal = Math.max(...annualAvg);
+  const peakH   = annualAvg.indexOf(peakVal);
+  ctx.beginPath();
+  ctx.arc(px(peakH), py(peakVal), 5, 0, Math.PI * 2);
+  ctx.fillStyle = "white"; ctx.fill();
+  ctx.fillStyle = "white";
+  ctx.font = "11px 'Share Tech Mono'";
+  ctx.textAlign = "left";
+  ctx.fillText(`${peakVal.toFixed(2)} A`, px(peakH) + 9, py(peakVal) + 4);
+
+  // day load dashed line
+  ctx.beginPath();
+  ctx.strokeStyle = "#ff5252";
+  ctx.lineWidth   = 1.2;
+  ctx.setLineDash([5, 4]);
+  ctx.moveTo(PAD.left, py(dayLoad)); ctx.lineTo(PAD.left + plotW, py(dayLoad));
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = "#ff5252";
+  ctx.font = "11px 'Share Tech Mono'";
+  ctx.textAlign = "right";
+  ctx.fillText(`${dayLoad} A load`, PAD.left + plotW - 4, py(dayLoad) - 5);
+
+  // y axis labels
+  ctx.fillStyle  = "#5a7391";
+  ctx.font       = "10px 'Share Tech Mono'";
+  ctx.textAlign  = "right";
+  for (let v = 0; v <= yMax; v += Math.ceil(yMax / 5)) {
+    ctx.fillText(v.toFixed(1), PAD.left - 7, py(v) + 3);
+  }
+
+  // x axis labels
+  ctx.fillStyle = "#5a7391";
+  ctx.textAlign = "center";
+  for (let h = 0; h < 24; h += 2) {
+    ctx.fillText(`${String(h).padStart(2,"0")}:00`, px(h), H - PAD.bottom + 14);
+  }
+
+  // axis titles
+  ctx.fillStyle = "#5a7391";
+  ctx.font = "10px 'Share Tech Mono'";
+  ctx.textAlign = "center";
+  ctx.fillText("HOUR", W / 2, H - 6);
+  ctx.save();
+  ctx.translate(13, PAD.top + plotH / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText("CURRENT (A)", 0, 0);
+  ctx.restore();
+}
+</script>
+</body>
+</html>
